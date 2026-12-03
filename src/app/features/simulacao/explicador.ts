@@ -1,5 +1,5 @@
 import { Decimal, arredondarMoeda } from '../../core/engine/decimal.config';
-import { SistemaAmortizacao } from '../../core/engine/models';
+import { SistemaAmortizacao, TipoTaxa, UnidadeTaxa } from '../../core/engine/models';
 import type { LinhaCronograma } from '../../core/engine/eventos';
 import { taxaEfetivaMensal } from '../../core/engine/rates';
 import { calcularParcelaPrice } from '../../core/engine/price';
@@ -338,13 +338,63 @@ const RELACIONADOS_POR_TOPICO: Record<string, LinkRelacionado[]> = {
   cetMensalPos: [{ topico: 'cetMensal', rotulo: 'CET mensal (base)' }],
 };
 
+/** Valor numérico como o motor o devolve (string Decimal, number ou Decimal). */
+type ValorNum = string | number | Decimal;
+
+/**
+ * O que a explicação lê do resultado. Vem de origens diferentes (simulação,
+ * projeção com eventos, só os parâmetros do formulário), por isso tudo é
+ * opcional e cada tópico usa o que precisa.
+ */
+export interface DadosExplicacao {
+  parametros?: ParametrosExplicacao | null;
+  resolvidos?: ParametrosExplicacao | null;
+  parcelaCalculada?: ValorNum;
+  parcelas?: readonly { numero: ValorNum; juros: ValorNum; amortizacao: ValorNum }[];
+  iof?: ValorNum;
+  memoriaCalculo?: { iofDiario?: ValorNum; iofAdicional?: ValorNum } | null;
+  totais?: { totalParcelas?: ValorNum; totalJuros?: ValorNum } | null;
+  totaisOriginal?: { totalJuros?: ValorNum } | null;
+  resumo?: {
+    prazoFinal?: ValorNum;
+    economiaJuros?: ValorNum;
+    amortizacoesExtras?: ValorNum;
+    totalEncargos?: ValorNum;
+  } | null;
+  cetMensal?: ValorNum;
+  cetAnual?: ValorNum;
+  valorLiquido?: ValorNum;
+}
+
+/**
+ * Parcela calculada, que os tópicos da parcela exigem. Sem ela, lança: a
+ * exceção vira "sem explicação" (null) em obterExplicacaoMatematica, como já
+ * acontecia quando new Decimal(undefined) lançava.
+ */
+function parcelaCalculada(dados: DadosExplicacao): ValorNum {
+  if (dados.parcelaCalculada === undefined) {
+    throw new Error('Explicação: resultado sem parcelaCalculada.');
+  }
+  return dados.parcelaCalculada;
+}
+
+interface ParametrosExplicacao {
+  valorBruto?: ValorNum;
+  prazo?: ValorNum;
+  taxa?: ValorNum;
+  tarifaAbertura?: ValorNum;
+  tipoTaxa?: TipoTaxa;
+  unidadeTaxa?: UnidadeTaxa;
+  publico?: string;
+}
+
 /**
  * Retorna a explicação detalhada de um campo, com fórmula, passos, instruções
  * de HP12C/Excel, base legal e — pelo wrapper — glossário e links cruzados.
  */
 export function obterExplicacaoMatematica(
   topico: string,
-  dados: any,
+  dados: DadosExplicacao | null | undefined,
   sistema: SistemaAmortizacao,
   arredondamento: 'half-even' | 'half-up',
 ): Explicacao | null {
@@ -572,7 +622,7 @@ export function explicacaoDeLinhaEvento(linha: LinhaCronograma, taxaPeriodo: Dec
 
 function construirExplicacao(
   topico: string,
-  dados: any,
+  dados: DadosExplicacao | null | undefined,
   sistema: SistemaAmortizacao,
   arredondamento: 'half-even' | 'half-up',
 ): Explicacao | null {
@@ -600,7 +650,7 @@ function construirExplicacao(
   // resultado traz o cronograma — usada pelo tópico "parcela".
   const graficoComposicao: { numero: number; juros: number; amortizacao: number }[] | undefined =
     Array.isArray(dados.parcelas) && dados.parcelas.length
-      ? dados.parcelas.map((p: any) => ({
+      ? dados.parcelas.map((p) => ({
           numero: Number(p.numero),
           juros: Number(p.juros),
           amortizacao: Number(p.amortizacao),
@@ -631,7 +681,7 @@ function construirExplicacao(
             {
               simbolo: 'PMT',
               nome: 'Valor da Parcela Periódica (constante)',
-              valor: fmtBRL(dados.parcelaCalculada),
+              valor: fmtBRL(parcelaCalculada(dados)),
             },
             { simbolo: 'PV', nome: 'Valor Bruto financiado (Present Value)', valor: fmtBRL(pv) },
             {
@@ -687,7 +737,7 @@ function construirExplicacao(
             {
               simbolo: 'PMT₁',
               nome: 'Primeira parcela (a maior do cronograma)',
-              valor: fmtBRL(dados.parcelaCalculada),
+              valor: fmtBRL(parcelaCalculada(dados)),
             },
             { simbolo: 'A', nome: 'Amortização constante mensal', valor: fmtBRL(amort) },
             { simbolo: 'J₁', nome: 'Juros da primeira parcela', valor: fmtBRL(juros1) },
@@ -724,7 +774,7 @@ function construirExplicacao(
 
     case 'valorBruto': {
       if (sistema === 'price') {
-        const pmt = new Decimal(dados.parcelaCalculada);
+        const pmt = new Decimal(parcelaCalculada(dados));
         const { valor: pvCalculado, trace } = calcularValorPresentePrice(pmt, iMensal, n);
 
         return {
@@ -763,7 +813,7 @@ function construirExplicacao(
         };
       } else {
         // SAC
-        const pmt1 = new Decimal(dados.parcelaCalculada);
+        const pmt1 = new Decimal(parcelaCalculada(dados));
         const { valor: pvCalculado, trace } = calcularValorPresenteSac(pmt1, iMensal, n);
 
         return {
@@ -842,7 +892,11 @@ function construirExplicacao(
         legenda: [
           { simbolo: 'i', nome: 'Taxa mensal calculada', valor: taxaExibicao },
           { simbolo: 'PV', nome: 'Valor Bruto', valor: fmtBRL(pv) },
-          { simbolo: 'PMT_k', nome: 'Parcela do período k', valor: fmtBRL(dados.parcelaCalculada) },
+          {
+            simbolo: 'PMT_k',
+            nome: 'Parcela do período k',
+            valor: fmtBRL(parcelaCalculada(dados)),
+          },
           { simbolo: 'n', nome: 'Prazo', valor: String(n) },
         ],
         passos: passosDeTrace(trace),
@@ -965,7 +1019,7 @@ function construirExplicacao(
 
     case 'prazo': {
       if (sistema === 'price') {
-        const pmt = new Decimal(dados.parcelaCalculada);
+        const pmt = new Decimal(parcelaCalculada(dados));
         const { n: nCalc, trace } = calcularPrazoPrice(pv, pmt, iMensal);
         const nExato = new Decimal(trace.resultado);
 
@@ -1014,7 +1068,7 @@ function construirExplicacao(
         };
       } else {
         // SAC
-        const pmt1 = new Decimal(dados.parcelaCalculada);
+        const pmt1 = new Decimal(parcelaCalculada(dados));
         const { n: nCalc, trace } = calcularPrazoSac(pv, pmt1, iMensal);
         const amort = pmt1.minus(pv.times(iMensal));
 

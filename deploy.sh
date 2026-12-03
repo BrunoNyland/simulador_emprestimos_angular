@@ -44,6 +44,9 @@ npm ci --no-audit --no-fund --loglevel=error
 etapa "Formatação (prettier; corrija com npm run format)"
 npm run -s format:check
 
+etapa "Lint (ESLint; ng lint)"
+npm run -s lint
+
 etapa "Testes"
 npx ng test --watch=false
 

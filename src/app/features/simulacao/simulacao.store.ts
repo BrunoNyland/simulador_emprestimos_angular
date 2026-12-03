@@ -18,7 +18,6 @@ import { calcularIof } from '../../core/engine/iof';
 import {
   EventoCalc,
   LinhaCronograma,
-  ParametrosMora,
   projetarComEventos,
   ResumoProjecao,
 } from '../../core/engine/eventos';

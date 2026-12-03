@@ -80,7 +80,7 @@ export function calcularCet(
     if (dfi.isZero()) {
       break;
     }
-    let prox = i.minus(fi.div(dfi));
+    const prox = i.minus(fi.div(dfi));
     if (prox.lessThanOrEqualTo(limiteInf)) {
       break; // sai do dominio valido -> usa bissecao
     }
@@ -124,7 +124,7 @@ function bisseccao(
   let baixo = baixoInit;
   let alto = altoInit;
   let fBaixo = f(baixo);
-  let fAlto = f(alto);
+  const fAlto = f(alto);
 
   if (fBaixo.times(fAlto).greaterThan(0)) {
     throw new Error('CET: nao foi possivel isolar a raiz (sem troca de sinal no intervalo).');
@@ -139,7 +139,6 @@ function bisseccao(
     }
     if (fBaixo.times(fMeio).lessThan(0)) {
       alto = meio;
-      fAlto = fMeio;
     } else {
       baixo = meio;
       fBaixo = fMeio;

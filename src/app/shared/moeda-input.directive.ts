@@ -17,8 +17,8 @@ export class MoedaInputDirective implements ControlValueAccessor {
   @Input() max: number | null = null;
 
   private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
-  private onChange: (v: string) => void = () => {};
-  private onTouched: () => void = () => {};
+  private onChange: (v: string) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
 
   @HostListener('input')
   handleInput(): void {

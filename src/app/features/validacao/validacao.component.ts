@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ResultadoSimulacao } from '../simulacao/simulacao.store';
 import { SecaoComponent } from '../../shared/secao.component';
@@ -16,10 +16,17 @@ export interface DiffRow {
   temDivergencia: boolean;
 }
 
+/** Parcela do JSON colado pelo usuário (formato livre; só estes campos importam). */
+interface ParcelaColada {
+  numero?: number;
+  valorParcela?: Decimal.Value;
+  amortizacao?: Decimal.Value;
+}
+
 @Component({
   selector: 'app-validacao',
   standalone: true,
-  imports: [CommonModule, FormsModule, SecaoComponent],
+  imports: [FormsModule, SecaoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './validacao.component.html',
   styleUrl: './validacao.component.scss',
@@ -39,13 +46,13 @@ export class ValidacaoComponent {
     try {
       const parsed = JSON.parse(pasted);
       // Assume array of objects with { numero, valorParcela, amortizacao, ... }
-      const delesParcelas: any[] = Array.isArray(parsed) ? parsed : parsed.parcelas || [];
+      const delesParcelas: ParcelaColada[] = Array.isArray(parsed) ? parsed : parsed.parcelas || [];
 
       const diffRows: DiffRow[] = [];
       let totalDivergencias = 0;
 
       for (const p of res.parcelas) {
-        const deles = delesParcelas.find((x: any) => x.numero === p.numero);
+        const deles = delesParcelas.find((x) => x.numero === p.numero);
         if (!deles) continue;
 
         const nossaP = new Decimal(p.valorParcela);

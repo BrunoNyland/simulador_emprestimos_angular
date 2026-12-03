@@ -66,7 +66,7 @@ export class ExplicacaoModalComponent {
     // de uma identidade ESTÁVEL do conteúdo (trace.id, com fallback no título).
     effect(() => {
       const exp = this.explicacao();
-      exp.trace?.id ?? exp.titulo; // dependência: muda a cada novo tópico
+      void (exp.trace?.id ?? exp.titulo); // dependência: muda a cada novo tópico
       this.corpo().nativeElement.scrollTo({ top: 0 });
       this.tituloEl().nativeElement.focus({ preventScroll: true });
     });

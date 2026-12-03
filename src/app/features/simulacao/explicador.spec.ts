@@ -1,4 +1,4 @@
-import { obterExplicacaoMatematica, explicacaoDaParcela } from './explicador';
+import { obterExplicacaoMatematica, explicacaoDaParcela, DadosExplicacao } from './explicador';
 import { Decimal } from '../../core/engine/decimal.config';
 import {
   calcularParcelaPrice,
@@ -9,7 +9,7 @@ import { calcularPrimeiraParcelaSac } from '../../core/engine/sac';
 import { arredondarMoeda } from '../../core/engine/decimal.config';
 
 describe('explicador', () => {
-  const dadosBase = {
+  const dadosBase: DadosExplicacao = {
     parametros: {
       valorBruto: '10000',
       // taxa em FRAÇÃO (0.02 = 2% a.m.), como o motor usa
@@ -194,7 +194,7 @@ describe('explicador', () => {
   });
 
   it('todos os topicos (base e pos-eventos, Price e SAC) entregam MathML valido', () => {
-    const dadosEventos = {
+    const dadosEventos: DadosExplicacao = {
       ...dadosBase,
       resumo: {
         prazoFinal: 10,
@@ -275,7 +275,7 @@ describe('explicador', () => {
   });
 
   it('mora cita o limite de 2% do CDC (art. 52, § 1º)', () => {
-    const dadosEventos = {
+    const dadosEventos: DadosExplicacao = {
       ...dadosBase,
       resumo: {
         totalEncargos: '18.91',
