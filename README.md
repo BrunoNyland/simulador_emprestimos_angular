@@ -48,7 +48,7 @@ publicar a versão do `origin/main`, na VPS:
 O script atualiza do `origin/main`, roda `npm ci`, os testes e o build numa
 pasta temporária, gera `.br` (brotli -q 11) e `.gz` (gzip -9) de cada arquivo
 de texto e só então publica. Se qualquer etapa falhar, o site fica como estava.
-`./deploy.sh --local` publica a árvore local sem `git pull`.
+O `deploy.sh` é gerado pelas ferramentas-vps (`gerar-deploy`, modelo `angular-estatico`): não edite; o que é do site fica em `deploy.conf`.
 
 ## Running unit tests
 
